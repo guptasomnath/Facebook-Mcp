@@ -1,0 +1,14 @@
+{
+  "endCommands": ["docker exec nginx nginx -s reload"],
+  "dockerComposePath": "docker-compose.yml",
+  "keepFiles": [
+    ".env",
+    "docker-compose.yml"
+  ],
+  "serverInfo": {
+    "username": "root",
+    "ip": "69.62.75.215",
+    "workingDir": "/root/fb-mcp"
+  },
+  "sshKeyPath": "~/.ssh/vps_server_connector"
+}
