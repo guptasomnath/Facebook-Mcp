@@ -2,8 +2,10 @@
  * All configuration comes from environment variables (.env in development).
  * They are validated once at startup so a missing value fails fast with a clear message.
  */
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import { z } from 'zod';
+
+dotenv.config({ path: process.env.NODE_ENV === 'production' ? '.env' : '.env.local' });
 
 /** "a, b,c" → ["a", "b", "c"] */
 const commaList = (defaultValue = '') =>
@@ -27,6 +29,8 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+  /** Human-readable logs instead of JSON. When unset: on in development, off in production. */
+  LOG_PRETTY: optionalString.pipe(z.stringbool().optional()),
   PUBLIC_BASE_URL: z.url().transform((url) => url.replace(/\/+$/, '')),
 
   DATABASE_URL: z.string().min(1),

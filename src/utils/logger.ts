@@ -17,8 +17,10 @@ export const logger = pino({
     ],
     censor: '[redacted]',
   },
-  // Pretty, colored logs in development; plain JSON in production.
-  transport: isProduction
-    ? undefined
-    : { target: 'pino-pretty', options: { colorize: true, translateTime: 'SYS:HH:MM:ss' } },
+  // Pretty, colored logs in development; plain JSON in production (what log tools expect).
+  // LOG_PRETTY=true / false overrides either default.
+  transport:
+    (env.LOG_PRETTY ?? !isProduction)
+      ? { target: 'pino-pretty', options: { colorize: true, translateTime: 'SYS:HH:MM:ss' } }
+      : undefined,
 });
