@@ -27,8 +27,10 @@ export function createApp() {
   app.use('/auth/facebook', authRouter);
   app.use('/admin', express.urlencoded({ extended: false }), adminRouter);
 
-  // AI tools
-  app.use('/mcp', express.json({ limit: '1mb' }), requireMcpApiKey, mcpRouter);
+  // AI tools. "/mcp/<key>" (key in the URL, for ChatGPT) must be registered before "/mcp" (key in a header).
+  const mcpJson = express.json({ limit: '1mb' });
+  app.use('/mcp/:key', mcpJson, requireMcpApiKey, mcpRouter);
+  app.use('/mcp', mcpJson, requireMcpApiKey, mcpRouter);
   app.use('/uploads', uploadsRouter); // image upload (POST) + public image files (GET)
 
   app.use(handleError);

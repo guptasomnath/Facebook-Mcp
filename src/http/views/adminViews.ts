@@ -193,5 +193,7 @@ function renderMcpHelp(): string {
   return `<h2>Connect an AI tool</h2>
     <p>MCP endpoint (Streamable HTTP): <code>${esc(endpoint)}</code><br>
     Send the header <code>Authorization: Bearer &lt;MCP_API_KEY from .env&gt;</code>.</p>
-    <pre>claude mcp add --transport http facebook ${esc(endpoint)} --header "Authorization: Bearer YOUR_MCP_API_KEY"</pre>`;
+    <pre>claude mcp add --transport http facebook ${esc(endpoint)} --header "Authorization: Bearer YOUR_MCP_API_KEY"</pre>
+    <p><strong>ChatGPT</strong> can't send headers: use the URL <code>${esc(endpoint)}/&lt;MCP_API_KEY&gt;</code>
+    with authentication set to "No authentication". Anyone who has this URL can post to your pages.</p>`;
 }

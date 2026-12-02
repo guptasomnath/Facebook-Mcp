@@ -114,6 +114,16 @@ claude mcp add --transport http facebook https://your-server/mcp --header "Autho
 }
 ```
 
+**ChatGPT** can't send custom headers, so it passes the key in the URL instead. Add a custom MCP server
+(Settings → Apps/Connectors; some versions need Developer mode turned on first) with:
+
+- URL: `https://your-server/mcp/YOUR_MCP_API_KEY`
+- Authentication: **No authentication**
+
+Anyone who has this URL can post to your pages: treat it like the key itself. To revoke it, generate a new
+`MCP_API_KEY` and update every client. ChatGPT can't run `curl`, so it can't use `create_image_upload_url`; in
+ChatGPT, images must already have a public URL.
+
 **Test with MCP Inspector:** `npx @modelcontextprotocol/inspector` → Transport "Streamable HTTP", URL `http://localhost:3000/mcp`, add the Authorization header.
 
 ---
@@ -202,6 +212,17 @@ server {
     set $fbmcp http://fbmcp-app:3000;
 
     location / {
+        proxy_pass $fbmcp;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+    }
+
+    # ChatGPT sends the API key in the URL (/mcp/<key>): keep it out of the access log.
+    location /mcp/ {
+        access_log off;
         proxy_pass $fbmcp;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
