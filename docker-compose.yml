@@ -1,0 +1,49 @@
+services:
+  app:
+    build: .
+    image: facebook-page-mcp:latest
+    container_name: fbmcp-app # nginx proxies to http://fbmcp-app:3000 over nginx-shared
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Override the local-dev values in .env.
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://fbmcp:${POSTGRES_PASSWORD:-fbmcp}@db:5432/fbmcp
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - fbmcp-uploads:/app/public/uploads
+    networks:
+      - default # to reach db
+      - nginx-shared # to be reached by nginx
+    # No "ports": only nginx reaches the app, through the shared network.
+
+  db:
+    image: postgres:17-alpine
+    container_name: fbmcp-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fbmcp
+      # Only applied when the database volume is first created.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fbmcp}
+      POSTGRES_DB: fbmcp
+    ports:
+      # Host port 5433 for local dev / migrations; bound to localhost so it is never public.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - fbmcp-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fbmcp -d fbmcp"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  fbmcp-pgdata:
+  fbmcp-uploads:
+
+networks:
+  nginx-shared:
+    external: true
