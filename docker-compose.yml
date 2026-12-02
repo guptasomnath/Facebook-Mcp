@@ -34,6 +34,8 @@ services:
       - "127.0.0.1:5433:5432"
     volumes:
       - fbmcp-pgdata:/var/lib/postgresql/data
+    networks:
+      - default
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U fbmcp -d fbmcp"]
       interval: 5s
