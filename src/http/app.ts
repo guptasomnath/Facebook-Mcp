@@ -31,7 +31,7 @@ export function createApp() {
   const mcpJson = express.json({ limit: '1mb' });
   app.use('/mcp/:key', mcpJson, requireMcpApiKey, mcpRouter);
   app.use('/mcp', mcpJson, requireMcpApiKey, mcpRouter);
-  app.use('/uploads', uploadsRouter); // image upload (POST) + public image files (GET)
+  app.use('/uploads', uploadsRouter); // image/video upload (POST) + public media files (GET)
 
   app.use(handleError);
   return app;

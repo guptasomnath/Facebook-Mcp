@@ -18,6 +18,9 @@ const httpServer = createApp().listen(env.PORT, () => {
   logger.info(`Admin page:   ${env.PUBLIC_BASE_URL}/admin`);
   logger.info(`MCP endpoint: ${env.PUBLIC_BASE_URL}/mcp`);
 });
+// Node's default (5 minutes for a whole request) cuts off large video uploads on slow connections.
+// headersTimeout still limits clients that are slow to send their headers.
+httpServer.requestTimeout = 30 * 60 * 1000;
 
 const stopInstagramPublisher = startInstagramPublisher(env.IG_WORKER_INTERVAL_SECONDS * 1000);
 

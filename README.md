@@ -28,25 +28,38 @@ An MCP server that lets AI tools (Claude, Cursor, …) **read and publish posts 
 | `instagram_publish` | Instagram image, carousel, reel or story |
 | `get_publish_status` | Status of a publish job (for slow Instagram videos) |
 | `create_image_upload_url` | Upload URL for local JPG/WebP images (see below) |
+| `create_video_upload_url` | Upload URL for local MP4/MOV videos (see below) |
 
 Media is always passed as **public URLs** — Facebook and Instagram download the files themselves.
 
-### Uploading local images
+### Uploading local images and videos
 
-Image bytes don't go through MCP. Sending them as base64 in a tool call would mean the model writes out every byte. Instead:
+Media bytes don't go through MCP. Sending them as base64 in a tool call would mean the model writes out every byte. Instead:
 
-1. The agent calls `create_image_upload_url`. It returns an upload URL that expires after 15 minutes, plus a ready-made curl command.
+1. The agent calls `create_image_upload_url` (or `create_video_upload_url`). It returns an upload URL that expires after 15 minutes, plus a ready-made curl command.
 2. The agent uploads the file(s) directly:
    ```bash
    curl -sS -F 'file=@photo.jpg' -F 'file=@second.webp' '<uploadUrl>'
    # → {"files":[{"url":"https://your-server/uploads/<uuid>.jpg", ...}, ...]}
-   ```
-3. It passes each returned `url` to `facebook_create_photo_post` / `instagram_publish`.
 
-- JPG and WebP only (checked from the file's bytes, not its name), max 8 MB each, 1–10 files per request.
+   curl -sS -F 'file=@clip.mp4' '<videoUploadUrl>'
+   # → {"files":[{"url":"https://your-server/uploads/<uuid>.mp4", ...}]}
+   ```
+3. It passes each returned `url` to `facebook_create_photo_post` / `facebook_create_video_post` / `instagram_publish`.
+
+| | Images (`POST /uploads`) | Videos (`POST /uploads/videos`) |
+|---|---|---|
+| Formats | JPG, WebP | MP4, MOV |
+| Max size | 8 MB each | 300 MB |
+| Files per request | 1–10 | 1 (repeat the request for more) |
+
+- Formats are checked from the file's bytes, not its name. Each upload URL only works for its own kind of file.
+- Videos are written to the hidden `public/uploads/.incoming/` folder while uploading and moved into place once checked; rejected files are deleted.
 - Files are stored in `public/uploads/` under random names and served at `{PUBLIC_BASE_URL}/uploads/<file>`.
-- Scripts can skip step 1 and send `Authorization: Bearer <MCP_API_KEY>` to `POST /uploads` instead.
-- **Instagram accepts JPEG only**, so upload JPG for Instagram.
+- Scripts can skip step 1 and send `Authorization: Bearer <MCP_API_KEY>` to `POST /uploads` or `POST /uploads/videos` instead.
+- **Instagram accepts JPEG only** for images, so upload JPG for Instagram.
+- Instagram videos need H.264 or HEVC video with AAC audio. If Instagram can't process one, re-encode it:
+  `ffmpeg -i in.mov -c:v libx264 -c:a aac -movflags +faststart out.mp4`
 - Facebook must be able to download the file, so `PUBLIC_BASE_URL` must be reachable from the internet (not `localhost`). Locally, use a tunnel such as `cloudflared` or `ngrok` and set `PUBLIC_BASE_URL` to its URL.
 
 ---
@@ -121,8 +134,8 @@ claude mcp add --transport http facebook https://your-server/mcp --header "Autho
 - Authentication: **No authentication**
 
 Anyone who has this URL can post to your pages: treat it like the key itself. To revoke it, generate a new
-`MCP_API_KEY` and update every client. ChatGPT can't run `curl`, so it can't use `create_image_upload_url`; in
-ChatGPT, images must already have a public URL.
+`MCP_API_KEY` and update every client. ChatGPT can't run `curl`, so it can't use the upload tools; in
+ChatGPT, images and videos must already have a public URL.
 
 **Test with MCP Inspector:** `npx @modelcontextprotocol/inspector` → Transport "Streamable HTTP", URL `http://localhost:3000/mcp`, add the Authorization header.
 
@@ -206,7 +219,7 @@ server {
     server_name fb-mcp.yourdomain.com;
     # ssl_certificate / ssl_certificate_key: same as your other sites
 
-    client_max_body_size 100m;              # image uploads: up to 10 × 8 MB per request
+    client_max_body_size 310m;              # uploads: 10 × 8 MB images, or one 300 MB video, per request
 
     resolver 127.0.0.11 valid=30s;          # Docker DNS: nginx still starts if the app is down
     set $fbmcp http://fbmcp-app:3000;
@@ -241,7 +254,7 @@ server {
 
 **Notes**
 
-- Uploaded images live in the `fbmcp-uploads` volume and database data in `fbmcp-pgdata`; both survive `docker compose down` and rebuilds (but not `down -v`).
+- Uploaded images and videos live in the `fbmcp-uploads` volume and database data in `fbmcp-pgdata`; both survive `docker compose down` and rebuilds (but not `down -v`).
 - Postgres is only published on `127.0.0.1:5433`, so it is reachable from the server itself, never from the internet.
 - Keep `TOKEN_ENCRYPTION_KEY` safe and stable: changing it makes stored tokens unreadable (admins would need to log in again).
 - Removing an ID from `ADMIN_FB_USER_IDS` immediately revokes that admin's dashboard access.

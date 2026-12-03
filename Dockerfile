@@ -15,7 +15,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
 COPY migrations ./migrations
-# Uploaded images (mount a volume here to keep them across deploys).
+# Uploaded images and videos (mount a volume here to keep them across deploys).
 RUN mkdir -p public/uploads && chown -R node:node public
 EXPOSE 3000
 USER node
