@@ -31,7 +31,7 @@ services:
       POSTGRES_DB: fbmcp
     ports:
       # Host port 5433 for local dev / migrations; bound to localhost so it is never public.
-      - "127.0.0.1:5433:5432"
+      - "5433:5432"
     volumes:
       - fbmcp-pgdata:/var/lib/postgresql/data
     networks:
